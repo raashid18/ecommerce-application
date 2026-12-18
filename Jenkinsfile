@@ -27,8 +27,26 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    sh 'sonar-scanner || echo "Install sonar-scanner CLI or configure Global Tool"'
+                script {
+                    // Uses the Global Tool named 'SonarScanner' if configured; falls back to PATH
+                    def scannerBin = 'sonar-scanner'
+                    try {
+                        def scannerHome = tool 'SonarScanner'
+                        scannerBin = "${scannerHome}/bin/sonar-scanner"
+                    } catch (Exception e) {
+                        echo "Global tool 'SonarScanner' not configured, using system PATH"
+                    }
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            ${scannerBin} \
+                              -Dsonar.projectKey=ecommerce-application \
+                              -Dsonar.projectName="ecommerce-application" \
+                              -Dsonar.sources=backend,frontend \
+                              -Dsonar.tests=tests \
+                              -Dsonar.exclusions=.venv/**,**/__pycache__/**
+                        """
+                    }
                 }
             }
         }
@@ -62,6 +80,9 @@ pipeline {
 
     post {
         always {
+            sh """
+                docker rmi -f ${BACKEND_IMAGE} ${FRONTEND_IMAGE} || true
+            """
             echo "Pipeline #${env.BUILD_NUMBER} finished with status: ${currentBuild.currentResult}"
         }
     }
