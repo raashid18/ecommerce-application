@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIOps E-Commerce Store</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+    h1 { margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.25rem; }
+    .price { font-size: 1.25rem; font-weight: 700; color: #38bdf8; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 0.6rem 1rem; cursor: pointer; font-weight: 600; margin-top: 0.75rem; }
+    button:hover { background: #1d4ed8; }
+    #status { margin-top: 1.5rem; color: #4ade80; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>AIOps E-Commerce Store</h1>
+  <p class="subtitle">DevSecOps &amp; GitOps Demo Application</p>
+  <div class="grid" id="products"></div>
+  <p id="status"></p>
+
+  <script>
+    const API_BASE = "http://localhost:8080";
+
+    async function loadProducts() {
+      const res = await fetch(`${API_BASE}/api/products`);
+      const items = await res.json();
+      const container = document.getElementById("products");
+      container.innerHTML = items.map(p => `
+        <div class="card">
+          <h3>${p.name}</h3>
+          <p>${p.description}</p>
+          <p class="price">$${p.price.toFixed(2)}</p>
+          <p>In stock: ${p.stock}</p>
+          <button onclick="buy(${p.id})">Buy Now</button>
+        </div>
+      `).join("");
+    }
+
+    async function buy(productId) {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: productId, quantity: 1 })
+      });
+      const data = await res.json();
+      document.getElementById("status").textContent =
+        res.ok ? `Order #${data.order_id} confirmed ($${data.total_price.toFixed(2)})` : `Error: ${data.error}`;
+      loadProducts();
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>
+
