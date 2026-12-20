@@ -59,13 +59,14 @@ pipeline {
         }
 
         stage('Docker Build') {
-            steps {
-                sh """
-                    docker build -t ${BACKEND_IMAGE} ./backend
-                    docker build -t ${FRONTEND_IMAGE} ./frontend
-                """
-            }
-        }
+	    steps {
+	        sh """
+        	    docker build --platform linux/amd64 -t ${BACKEND_IMAGE} ./backend
+	            docker build --platform linux/amd64 -t ${FRONTEND_IMAGE} ./frontend
+	        """
+	    }
+	}
+
 
         stage('Trivy Security Scan') {
             steps {
