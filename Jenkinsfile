@@ -2,19 +2,22 @@ pipeline {
     agent any
 
     environment {
-        AWS_REGION         = "ap-south-1"
-        ECR_REGISTRY       = "671096491205.dkr.ecr.ap-south-1.amazonaws.com"
-        BACKEND_ECR_REPO   = "ecommerce-backend"
-        FRONTEND_ECR_REPO  = "ecommerce-frontend"
+        AWS_REGION                  = "ap-south-1"
+        AWS_SHARED_CREDENTIALS_FILE = "/var/jenkins_home/.aws/credentials"
+        AWS_CONFIG_FILE             = "/var/jenkins_home/.aws/config"
+
+        ECR_REGISTRY                = "671096491205.dkr.ecr.ap-south-1.amazonaws.com"
+        BACKEND_ECR_REPO            = "ecommerce-backend"
+        FRONTEND_ECR_REPO           = "ecommerce-frontend"
 
         // Separate GitOps repo watched by Argo CD (ecommerce-dev)
-        GITOPS_REPO_PATH   = "github.com/raashid18/devops-gitops.git"
-        GITOPS_BRANCH      = "main"
-        GITOPS_K8S_PATH    = "k8s/base"
+        GITOPS_REPO_PATH            = "github.com/raashid18/devops-gitops.git"
+        GITOPS_BRANCH               = "main"
+        GITOPS_K8S_PATH             = "k8s/base"
 
         // Local build tags
-        BACKEND_IMAGE      = "ecommerce-backend:${env.BUILD_NUMBER}"
-        FRONTEND_IMAGE     = "ecommerce-frontend:${env.BUILD_NUMBER}"
+        BACKEND_IMAGE               = "ecommerce-backend:${env.BUILD_NUMBER}"
+        FRONTEND_IMAGE              = "ecommerce-frontend:${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -100,7 +103,7 @@ pipeline {
                         git clone -b ${GITOPS_BRANCH} https://\${GIT_USER}:\${GIT_PASS}@${GITOPS_REPO_PATH} devops-gitops
                         cd devops-gitops
 
-                        # Update image tags in k8s/base/backend.yaml and frontend.yaml (macOS-safe sed)
+                        # Update image tags in k8s/base/backend.yaml and frontend.yaml
                         sed -i.bak "s|image: .*${BACKEND_ECR_REPO}:.*|image: ${ECR_REGISTRY}/${BACKEND_ECR_REPO}:${SHORT_SHA}|g" ${GITOPS_K8S_PATH}/backend.yaml
                         sed -i.bak "s|image: .*${FRONTEND_ECR_REPO}:.*|image: ${ECR_REGISTRY}/${FRONTEND_ECR_REPO}:${SHORT_SHA}|g" ${GITOPS_K8S_PATH}/frontend.yaml
                         rm -f ${GITOPS_K8S_PATH}/backend.yaml.bak ${GITOPS_K8S_PATH}/frontend.yaml.bak
